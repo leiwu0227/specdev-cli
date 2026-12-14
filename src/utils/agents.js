@@ -1,47 +1,49 @@
-import { existsSync, lstatSync, readFileSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { providers } from './provider-registry.js'
-
-export const AGENT_CONFIGS = Object.fromEntries(
-  Object.entries(providers)
-    .filter(([, p]) => p.skills)
-    .map(([id, p]) => [
-      p.toolName || id,
-      {
-        detect: (dir) => existsSync(join(dir, p.detect)),
-        wrapperDir: p.skills,
-        wrapperFile: (name) => join(name, 'SKILL.md'),
-      },
-    ])
-)
+import { skillProviders, toolNames } from './provider-registry.js'
 
 export function detectCodingAgents(targetDir) {
-  return Object.keys(AGENT_CONFIGS).filter((id) => AGENT_CONFIGS[id].detect(targetDir))
+  return toolNames.filter((id) => existsSync(join(targetDir, skillProviders[id].detect)))
 }
 
 const sharedRoots = new Set(
-  Object.values(providers)
+  Object.values(skillProviders)
     .filter((p) => p.sharedSkills)
     .map((p) => p.skills)
 )
 export const isSharedRoot = (root) => sharedRoots.has(root)
 const marker = '<!-- Managed by SpecDev -->'
-export function commandSkillContent(root, content) {
-  return isSharedRoot(root) ? content.trimEnd() + '\n\n' + marker + '\n' : content
+export function writeCommandSkills(targetDir, root, skills) {
+  const shared = isSharedRoot(root)
+  for (const [name, content] of Object.entries(skills)) {
+    const dir = join(targetDir, root, name)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(
+      join(dir, 'SKILL.md'),
+      shared ? content.trimEnd() + '\n\n' + marker + '\n' : content,
+      'utf8'
+    )
+  }
+}
+
+function rejectSymlink(path) {
+  const entry = lstatSync(path, { throwIfNoEntry: false })
+  if (entry?.isSymbolicLink())
+    throw new Error('Refusing to write a shared skill through a symlink: ' + path)
+  return entry
 }
 
 export function checkSharedSkills(targetDir, names, roots = sharedRoots, wrapper = false) {
   for (const root of roots) {
     if (!isSharedRoot(root)) continue
     const base = join(targetDir, root)
+    rejectSymlink(dirname(base))
+    rejectSymlink(base)
     for (const name of names) {
       const dir = join(base, name)
       const file = join(dir, 'SKILL.md')
-      for (const path of [dirname(base), base, dir, file]) {
-        if (lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink())
-          throw new Error('Refusing to write a shared skill through a symlink: ' + path)
-      }
-      if (!existsSync(file)) continue
+      rejectSymlink(dir)
+      if (!rejectSymlink(file)) continue
       const existing = readFileSync(file, 'utf8')
       if (
         wrapper

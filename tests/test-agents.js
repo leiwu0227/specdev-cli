@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { detectCodingAgents, AGENT_CONFIGS } from '../src/utils/agents.js'
+import { skillProviders } from '../src/utils/provider-registry.js'
+import { detectCodingAgents } from '../src/utils/agents.js'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 const TEST_DIR = join(__dirname, 'test-agents-output')
@@ -41,11 +42,11 @@ agents = detectCodingAgents(TEST_DIR)
 assert(agents.length === 3, 'detects three agents')
 assert(agents.includes('opencode'), 'detects opencode')
 
-// AGENT_CONFIGS has wrapper paths
-console.log('\nAGENT_CONFIGS:')
-assert(AGENT_CONFIGS['claude-code'].wrapperDir === join('.claude', 'skills'), 'claude-code wrapper dir')
-assert(AGENT_CONFIGS['codex'].wrapperDir === join('.codex', 'skills'), 'codex wrapper dir')
-assert(AGENT_CONFIGS['opencode'].wrapperDir === join('.claude', 'skills'), 'opencode shares claude wrapper dir')
+// skillProviders has wrapper paths
+console.log('\nskillProviders:')
+assert(skillProviders['claude-code'].skills === join('.claude', 'skills'), 'claude-code wrapper dir')
+assert(skillProviders['codex'].skills === join('.codex', 'skills'), 'codex wrapper dir')
+assert(skillProviders['opencode'].skills === join('.claude', 'skills'), 'opencode shares claude wrapper dir')
 
 cleanup()
 console.log(`\n${passes} passed, ${failures} failed`)

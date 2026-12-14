@@ -5,7 +5,7 @@ export function build({ profile, role, cwd, resultPath, accessPolicy }) {
     '--cd',
     cwd,
     '--sandbox',
-    role === 'reviewer' ? 'read-only' : 'workspace-write',
+    accessPolicy.filesystem,
     '--model',
     profile.model,
   ]
@@ -15,5 +15,5 @@ export function build({ profile, role, cwd, resultPath, accessPolicy }) {
   if (profile.effort) args.push('--config', `model_reasoning_effort="${profile.effort}"`)
   if (resultPath) args.push('--output-last-message', resultPath)
   args.push('-')
-  return { command: 'codex', args, stdin: true, resultMode: 'file', accessPolicy }
+  return { command: 'codex', args, resultMode: 'file', accessPolicy }
 }

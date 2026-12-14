@@ -314,15 +314,10 @@ async function executeInvocation({
         'Cannot launch a nested Codex provider from inside a sandboxed Codex session. Run this SpecDev automatic/review command from the foreground terminal, or configure a different provider.',
     }
   }
+  const options = { profile, role, cwd: targetDir, providerSession }
   let invocation
   try {
-    invocation = buildProviderInvocation({
-      profile,
-      role,
-      cwd: targetDir,
-      resultPath: join(specdevPath, 'cache', 'attempts', 'preflight-result.md'),
-      providerSession,
-    })
+    invocation = buildProviderInvocation(options)
   } catch (error) {
     return { status: 'failed', attempt: null, error: `agent preflight failed: ${error.message}` }
   }
@@ -356,13 +351,10 @@ async function executeInvocation({
   let processResult
   const startedAt = Date.now()
   try {
-    invocation = buildProviderInvocation({
-      profile,
-      role,
-      cwd: targetDir,
-      resultPath: providerResultPath,
-      providerSession,
-    })
+    // Only file-based providers need the newly allocated Attempt path.
+    if (invocation.resultMode === 'file') {
+      invocation = buildProviderInvocation({ ...options, resultPath: providerResultPath })
+    }
     process.stderr.write(
       `SpecDev ${attempt.id}: ${role} agent started (${profile.provider}/${profile.model}).\n`
     )

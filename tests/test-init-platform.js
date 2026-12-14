@@ -1,4 +1,4 @@
-import { ADAPTERS, adapterContent, SKILL_FILES } from '../src/commands/init.js'
+import { ALL_ADAPTERS, adapterContent, SKILL_FILES } from '../src/commands/init.js'
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
@@ -200,7 +200,7 @@ for (const match of mainMd.matchAll(/\]\(([^)]+)\)/g)) {
     assert(headings.includes(anchor), 'main-guide section exists: ' + match[1])
   }
 }
-for (const { path, heading } of Object.values(ADAPTERS)) {
+for (const { path, heading } of ALL_ADAPTERS) {
   const adapter = readFileSync(join(TEST_DIR, path), 'utf8')
   assert(adapter === adapterContent(heading), path + ' installs the current adapter')
   assert(adapter.includes('.specdev/_main.md'), path + ' references the main guide')

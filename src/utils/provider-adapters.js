@@ -1,14 +1,19 @@
-import { executionProvider, providers } from './provider-registry.js'
+import { providers } from './provider-registry.js'
 
 const FILESYSTEM_POLICY = Object.freeze({
   worker: 'workspace-write',
   reviewer: 'read-only',
 })
 
-export function resolveProviderAccessPolicy({ profile, role }) {
-  if (!profile || !profile.provider) throw new Error('agent profile is required')
+export function resolveProviderOptions(profile, role) {
+  const id = profile?.provider
+  const provider = providers[id]
+  if (!Object.hasOwn(providers, id) || !provider.adapter) {
+    const available = Object.keys(providers).filter((key) => providers[key].adapter)
+    throw new Error(`${role} profile provider must be one of ${available.join(', ')}`)
+  }
   if (!Object.hasOwn(FILESYSTEM_POLICY, role)) throw new Error(`invalid agent role: ${role}`)
-  const provider = executionProvider(profile.provider, role)
+  if (!provider.roles.includes(role)) throw new Error(`${id} does not support role ${role}`)
   const network = profile.network ?? false
   if (typeof network !== 'boolean') throw new Error(`${role} profile network must be true or false`)
   const filesystem = FILESYSTEM_POLICY[role]
@@ -17,7 +22,13 @@ export function resolveProviderAccessPolicy({ profile, role }) {
       `${profile.provider} provider cannot enforce network-enabled ${filesystem} access for the ${role} profile`
     )
   }
-  return { filesystem, network }
+  if (profile.effort && !provider.efforts.includes(profile.effort)) {
+    const reason = provider.efforts.length
+      ? 'supported values: ' + provider.efforts.join(', ')
+      : 'this provider adapter does not support an effort setting'
+    throw new Error(`${id} does not support effort=${profile.effort}; ${reason}`)
+  }
+  return { adapter: provider.adapter, accessPolicy: { filesystem, network } }
 }
 
 export function reviewerSessionCapability({ profile, role }) {
@@ -34,10 +45,9 @@ export function buildProviderInvocation({
   resultPath,
   providerSession = null,
 }) {
-  const accessPolicy = resolveProviderAccessPolicy({ profile, role })
+  const { adapter, accessPolicy } = resolveProviderOptions(profile, role)
   const session = normalizeProviderSession({ profile, role, providerSession })
 
-  const { adapter } = providers[profile.provider]
   const invocation = adapter.build({ profile, role, cwd, resultPath, session, accessPolicy })
   return { ...invocation, decode: adapter.decode }
 }

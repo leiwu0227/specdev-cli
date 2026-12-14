@@ -25,7 +25,6 @@ export function build({ profile, role, cwd, accessPolicy }) {
   return {
     command: 'agy',
     args,
-    stdin: false,
     resultMode: 'agy-json',
     accessPolicy,
     promptPrefix: '--print=',

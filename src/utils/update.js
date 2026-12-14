@@ -1,4 +1,4 @@
-import { isSharedRoot, commandSkillContent } from './agents.js'
+import { isSharedRoot, writeCommandSkills } from './agents.js'
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
 import fse from 'fs-extra'
@@ -10,7 +10,12 @@ const COMMAND_SKILL_MARKERS = [
   join('specdev-start', 'SKILL.md'),
 ]
 
-const DEPRECATED_COMMAND_SKILLS = ['specdev-brainstorm', 'specdev-review', 'specdev-check-review']
+const DEPRECATED_COMMAND_SKILLS = [
+  'specdev-brainstorm',
+  'specdev-review',
+  'specdev-check-review',
+  'reviewloop',
+]
 
 const MANAGED_IGNORE_BEGIN = '# BEGIN specdev managed'
 const MANAGED_IGNORE_END = '# END specdev managed'
@@ -253,48 +258,25 @@ export async function isValidSpecdevInstallation(specdevPath) {
 
 /**
  * Updates managed command skill files in each installed agent skill directory.
- * Auto-detects by checking for known managed command-skill markers.
+ * Receives only directories prepared by prepareCommandSkillDirectories.
  *
  * @param {string} targetDir - Project root directory
  * @param {Record<string, string>} skillFiles - Map of skill name to content
  * @param {Array<string>} skillDirs - Agent skill directories relative to targetDir
  * @returns {Array<{path: string, count: number}>} Updated directories
  */
-export function updateSkillFiles(targetDir, skillFiles, skillDirs = [join('.claude', 'skills')]) {
-  const updates = []
-  if (!hasManagedCommandSkills(targetDir, skillDirs)) {
-    return updates
-  }
-
-  prepareCommandSkillDirectories(targetDir, skillDirs)
-
-  for (const skillDirRoot of skillDirs) {
-    const skillsDir = join(targetDir, skillDirRoot)
-    for (const [skillName, content] of Object.entries(skillFiles)) {
-      const skillDir = join(skillsDir, skillName)
-      if (!existsSync(skillDir)) {
-        mkdirSync(skillDir, { recursive: true })
-      }
-      writeFileSync(join(skillDir, 'SKILL.md'), commandSkillContent(skillDirRoot, content), 'utf-8')
-    }
-
-    updates.push({ path: skillDirRoot, count: Object.keys(skillFiles).length })
-    if (isSharedRoot(skillDirRoot)) continue
-    for (const deprecatedSkillName of DEPRECATED_COMMAND_SKILLS) {
-      const deprecatedSkillDir = join(skillsDir, deprecatedSkillName)
-      if (existsSync(deprecatedSkillDir)) {
-        rmSync(deprecatedSkillDir, { recursive: true, force: true })
+export function updateSkillFiles(targetDir, skillFiles, skillDirs) {
+  const count = Object.keys(skillFiles).length
+  return skillDirs.map((root) => {
+    writeCommandSkills(targetDir, root, skillFiles)
+    if (!isSharedRoot(root)) {
+      for (const name of DEPRECATED_COMMAND_SKILLS) {
+        const path = join(targetDir, root, name)
+        if (existsSync(path)) rmSync(path, { recursive: true, force: true })
       }
     }
-
-    // Remove stale reviewloop wrapper (promoted to core skill)
-    const reviewloopWrapper = join(skillsDir, 'reviewloop')
-    if (existsSync(reviewloopWrapper)) {
-      rmSync(reviewloopWrapper, { recursive: true, force: true })
-    }
-  }
-
-  return updates
+    return { path: root, count }
+  })
 }
 
 /**
@@ -305,10 +287,10 @@ export function updateSkillFiles(targetDir, skillFiles, skillDirs = [join('.clau
  *
  * @param {string} targetDir - Project root directory
  * @param {Array<string>} skillDirs - Agent skill directories relative to targetDir
- * @returns {Array<string>} Empty placeholder paths replaced with directories
+ * @returns {{roots: string[], repaired: string[]}} Managed roots and repaired placeholders
  */
-export function prepareCommandSkillDirectories(targetDir, skillDirs = [join('.claude', 'skills')]) {
-  if (!hasManagedCommandSkills(targetDir, skillDirs)) return []
+export function prepareCommandSkillDirectories(targetDir, skillDirs) {
+  if (!hasManagedCommandSkills(targetDir, skillDirs)) return { roots: [], repaired: [] }
 
   const repairable = []
   const conflicts = []
@@ -347,7 +329,7 @@ export function prepareCommandSkillDirectories(targetDir, skillDirs = [join('.cl
     mkdirSync(join(targetDir, skillDirRoot), { recursive: true })
   }
 
-  return repairable
+  return { roots: skillDirs, repaired: repairable }
 }
 
 function hasManagedCommandSkills(targetDir, skillDirs) {

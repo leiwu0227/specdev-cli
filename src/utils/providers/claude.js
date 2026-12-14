@@ -16,7 +16,6 @@ export function build({ profile, role, session, accessPolicy }) {
   return {
     command: 'claude',
     args,
-    stdin: true,
     resultMode: session ? 'claude-json' : 'stdout',
     accessPolicy,
     providerSession: session,

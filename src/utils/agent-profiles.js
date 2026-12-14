@@ -1,8 +1,8 @@
-import { executionProviders, providers } from './provider-registry.js'
+import { providers } from './provider-registry.js'
 import { join } from 'node:path'
 import fse from 'fs-extra'
 import { parse } from 'yaml'
-import { resolveProviderAccessPolicy } from './provider-adapters.js'
+import { resolveProviderOptions } from './provider-adapters.js'
 
 const ROLE_NAMES = new Set(['worker', 'reviewer'])
 const TOP_LEVEL_NAMES = new Set([...ROLE_NAMES, 'implementation'])
@@ -42,31 +42,16 @@ export function validateProfile(role, profile) {
   const provider = String(profile.provider || '').trim()
   const model = nullableText(profile.model)
   const effort = nullableText(profile.effort)
-  const network = profile.network ?? false
-  if (!executionProviders.includes(provider)) {
-    throw new Error(`${role} profile provider must be one of ${executionProviders.join(', ')}`)
-  }
+  const { accessPolicy } = resolveProviderOptions(
+    { provider, effort, network: profile.network },
+    role
+  )
   if (!model) throw new Error(`${role} profile model is required for ${provider}`)
-  if (typeof network !== 'boolean') {
-    throw new Error(`${role} profile network must be true or false`)
-  }
-  const accessPolicy = resolveProviderAccessPolicy({ profile: { provider, network }, role })
-
-  const supportedEffort = providers[provider].efforts
-  if (effort && !supportedEffort.includes(effort)) {
-    const suffix =
-      supportedEffort.length > 0
-        ? `; supported values: ${supportedEffort.join(', ')}`
-        : '; this provider adapter does not support an effort setting'
-    throw new Error(`${provider} does not support effort=${effort}${suffix}`)
-  }
-
   return {
     provider,
     model,
     effort,
-    filesystem: accessPolicy.filesystem,
-    network: accessPolicy.network,
+    ...accessPolicy,
     timeout_ms: parseDuration(profile.timeout, `${role} timeout`),
   }
 }

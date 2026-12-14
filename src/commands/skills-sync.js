@@ -3,8 +3,12 @@ import fse from 'fs-extra'
 import { resolveTargetDir } from '../utils/command-context.js'
 import { scanSkillsDir, parseFrontmatter } from '../utils/skills.js'
 import { readActiveTools, writeActiveTools } from '../utils/active-tools.js'
-import { generateWrapperContent, writeWrappers, removeWrappers } from '../utils/wrappers.js'
-import { AGENT_CONFIGS } from '../utils/agents.js'
+import {
+  generateWrapperContent,
+  wrapperRoots,
+  writeWrappers,
+  removeWrappers,
+} from '../utils/wrappers.js'
 import { blankLine } from '../utils/output.js'
 
 export async function skillsSyncCommand(flags = {}) {
@@ -32,6 +36,7 @@ export async function skillsSyncCommand(flags = {}) {
     }
   }
 
+  const roots = [...wrapperRoots()]
   // 2. Regenerate missing wrappers for active tools
   for (const [name, entry] of Object.entries(activeTools.tools)) {
     const wrapperPaths = entry.wrappers || []
@@ -46,13 +51,9 @@ export async function skillsSyncCommand(flags = {}) {
         const wrapperContent = generateWrapperContent({
           name: fm.name || name,
           description: fm.description || '',
-          summary: '',
         })
-        const agents = Object.keys(AGENT_CONFIGS).filter((id) => {
-          const config = AGENT_CONFIGS[id]
-          return missing.includes(join(config.wrapperDir, config.wrapperFile(name)))
-        })
-        writeWrappers(targetDir, name, wrapperContent, agents)
+        const targets = roots.filter((root) => missing.includes(join(root, name, 'SKILL.md')))
+        writeWrappers(targetDir, name, wrapperContent, targets)
         if (!flags.json) console.log(`  Regenerated wrappers: ${name}`)
         regeneratedNames.push(name)
         changed = true

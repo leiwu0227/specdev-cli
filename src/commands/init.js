@@ -1,4 +1,4 @@
-import { checkSharedSkills, commandSkillContent } from '../utils/agents.js'
+import { checkSharedSkills, writeCommandSkills } from '../utils/agents.js'
 import { providers } from '../utils/provider-registry.js'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join, dirname } from 'path'
@@ -29,8 +29,7 @@ Repeated read-only probes within one announced phase need no extra announcement.
 `
 }
 
-const platforms = Object.entries(providers).filter(([, p]) => p.instructions)
-export const ADAPTERS = Object.fromEntries(platforms.map(([id, p]) => [id, p.instructions]))
+const platforms = Object.values(providers).filter((p) => p.instructions)
 
 export const SKILL_FILES = {
   'specdev-adhoc': `---
@@ -478,8 +477,8 @@ with "Specdev: <action>"; repeated read-only probes need no separate announcemen
 }
 
 // The unique adapters to create on every init
-export const ALL_ADAPTERS = [...new Set(Object.values(ADAPTERS))]
-export const COMMAND_SKILL_DIRS = [...new Set(platforms.map(([, p]) => p.skills).filter(Boolean))]
+export const ALL_ADAPTERS = [...new Set(platforms.map((p) => p.instructions))]
+export const COMMAND_SKILL_DIRS = [...new Set(platforms.map((p) => p.skills).filter(Boolean))]
 
 export async function initCommand(flags = {}) {
   const targetDir = typeof flags.target === 'string' ? flags.target : process.cwd()
@@ -581,16 +580,7 @@ export async function initCommand(flags = {}) {
 
     // Install command skills for the supported first-class agents.
     for (const skillDirRoot of COMMAND_SKILL_DIRS) {
-      const skillsDir = join(targetDir, skillDirRoot)
-      for (const [skillName, content] of Object.entries(SKILL_FILES)) {
-        const skillDir = join(skillsDir, skillName)
-        mkdirSync(skillDir, { recursive: true })
-        writeFileSync(
-          join(skillDir, 'SKILL.md'),
-          commandSkillContent(skillDirRoot, content),
-          'utf-8'
-        )
-      }
+      writeCommandSkills(targetDir, skillDirRoot, SKILL_FILES)
       console.log(`✅ Installed ${Object.keys(SKILL_FILES).length} skills to ${skillDirRoot}/`)
     }
 
@@ -681,23 +671,23 @@ export async function initCommand(flags = {}) {
     ])
     blankLine()
     printSection('Platform adapters created:')
-    printLines([
-      ...ALL_ADAPTERS.map(
+    printLines(
+      ALL_ADAPTERS.map(
         (adapter) =>
           '   ' +
           adapter.path.padEnd(17) +
           platforms
-            .filter(([, p]) => p.instructions === adapter)
-            .map(([, p]) => p.label)
+            .filter((p) => p.instructions === adapter)
+            .map((p) => p.label)
             .join(' / ')
-      ),
-    ])
+      )
+    )
     blankLine()
     printSection('Agent command skills:')
     printLines([
       ...platforms
-        .filter(([, p]) => p.skills)
-        .map(([, p]) => '   ' + (p.skills + '/').padEnd(22) + p.label),
+        .filter((p) => p.skills)
+        .map((p) => '   ' + (p.skills + '/').padEnd(22) + p.label),
       '   specdev-start         Interactive project context setup',
       '   specdev-adhoc         Bounded change without a workflow graph',
       '   specdev-assignment    Reserve ID and start brainstorm',

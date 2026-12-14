@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, rmSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { generateWrapperContent, writeWrappers, removeWrappers } from '../src/utils/wrappers.js'
+import { generateWrapperContent, wrapperRoots, writeWrappers, removeWrappers } from '../src/utils/wrappers.js'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 const TEST_DIR = join(__dirname, 'test-wrappers-output')
@@ -20,33 +20,17 @@ cleanup()
 mkdirSync(join(TEST_DIR, '.claude', 'skills'), { recursive: true })
 mkdirSync(join(TEST_DIR, '.codex', 'skills'), { recursive: true })
 
-// generateWrapperContent — fallback (no body)
-console.log('\ngenerateWrapperContent (fallback):')
-const fallback = generateWrapperContent({
+const wrapper = generateWrapperContent({
   name: 'fireperp',
   description: 'Web search via Perplexity API',
-  summary: 'Use for researching topics, looking up API docs, verifying facts.',
 })
-assert(fallback.includes('name: fireperp'), 'wrapper has name in frontmatter')
-assert(fallback.includes('Web search via Perplexity API'), 'wrapper has description')
-assert(fallback.includes('.specdev/skills/tools/fireperp/SKILL.md'), 'fallback points to source')
-assert(fallback.includes('researching topics'), 'wrapper has summary')
-
-// generateWrapperContent — with body
-console.log('\ngenerateWrapperContent (with body):')
-const withBody = generateWrapperContent({
-  name: 'fireperp',
-  description: 'Web search via Perplexity API',
-  summary: '',
-  body: '# Fireperp\n\nFull skill content here.',
-})
-assert(withBody.includes('name: fireperp'), 'body wrapper has name in frontmatter')
-assert(withBody.includes('Full skill content here'), 'body wrapper embeds skill content')
-assert(!withBody.includes('Source of truth'), 'body wrapper does not use fallback pointer')
+assert(wrapper.includes('name: fireperp'), 'wrapper has name in frontmatter')
+assert(wrapper.includes('Web search via Perplexity API'), 'wrapper has description')
+assert(wrapper.includes('.specdev/skills/tools/fireperp/SKILL.md'), 'wrapper points to source')
 
 // writeWrappers — claude-code uses folder/SKILL.md, codex uses folder/SKILL.md
 console.log('\nwriteWrappers:')
-const wrapperPaths = writeWrappers(TEST_DIR, 'fireperp', fallback, ['claude-code', 'codex'])
+const wrapperPaths = writeWrappers(TEST_DIR, 'fireperp', wrapper, wrapperRoots(['claude-code', 'codex']))
 assert(wrapperPaths.length === 2, 'returns 2 wrapper paths')
 assert(existsSync(join(TEST_DIR, '.claude', 'skills', 'fireperp', 'SKILL.md')), 'claude wrapper exists')
 assert(existsSync(join(TEST_DIR, '.codex', 'skills', 'fireperp', 'SKILL.md')), 'codex wrapper exists')
@@ -56,8 +40,22 @@ assert(claudeWrapper.includes('name: fireperp'), 'claude wrapper has correct con
 
 // writeWrappers deduplicates shared paths (claude-code and opencode)
 console.log('\nwriteWrappers — deduplication:')
-const dedupPaths = writeWrappers(TEST_DIR, 'fireperp', fallback, ['claude-code', 'opencode'])
+const dedupPaths = writeWrappers(TEST_DIR, 'fireperp', wrapper, wrapperRoots(['claude-code', 'opencode']))
 assert(dedupPaths.length === 1, 'deduplicates shared wrapper path')
+
+// Preflight all destinations before writing the first one.
+const shared = join(TEST_DIR, '.agents', 'skills', 'fireperp')
+mkdirSync(shared, { recursive: true })
+writeFileSync(join(shared, 'SKILL.md'), 'user skill')
+let conflict
+try {
+  writeWrappers(TEST_DIR, 'fireperp', 'replacement', wrapperRoots(['codex', 'agy']))
+} catch (error) {
+  conflict = error
+}
+assert(conflict?.message.includes('Shared skill already exists'), 'shared skill conflict detected')
+assert(readFileSync(join(shared, 'SKILL.md'), 'utf8') === 'user skill', 'user skill preserved')
+assert(readFileSync(join(TEST_DIR, wrapperPaths[1]), 'utf8') === wrapper, 'no partial writes')
 
 // removeWrappers
 console.log('\nremoveWrappers:')

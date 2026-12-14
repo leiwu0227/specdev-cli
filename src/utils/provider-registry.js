@@ -55,11 +55,10 @@ export const providers = {
   },
 }
 
-export const executionProviders = Object.keys(providers).filter((id) => providers[id].adapter)
+export const skillProviders = Object.fromEntries(
+  Object.entries(providers)
+    .filter(([, provider]) => provider.skills)
+    .map(([id, provider]) => [provider.toolName || id, provider])
+)
 
-export function executionProvider(id, role) {
-  if (!executionProviders.includes(id)) throw new Error(`unsupported agent provider: ${id}`)
-  const provider = providers[id]
-  if (!provider.roles.includes(role)) throw new Error(`${id} does not support role ${role}`)
-  return provider
-}
+export const toolNames = Object.keys(skillProviders)

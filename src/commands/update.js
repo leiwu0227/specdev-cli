@@ -153,14 +153,17 @@ export async function updateCommand(flags = {}) {
     }
 
     checkSharedSkills(targetDir, Object.keys(SKILL_FILES))
-    const repairedSkillRoots = prepareCommandSkillDirectories(targetDir, COMMAND_SKILL_DIRS)
+    const { roots, repaired: repairedSkillRoots } = prepareCommandSkillDirectories(
+      targetDir,
+      COMMAND_SKILL_DIRS
+    )
     const updatedPaths = await updateSpecdevSystem(templatePath, specdevPath)
     const engine = installWorkspaceEngine(targetDir)
 
     const pkg = await import('../../package.json', { with: { type: 'json' } })
 
     // Update skill files if installed
-    const skillUpdates = updateSkillFiles(targetDir, SKILL_FILES, COMMAND_SKILL_DIRS)
+    const skillUpdates = updateSkillFiles(targetDir, SKILL_FILES, roots)
 
     // Update hook script if installed
     const hookSrcDir = join(__dirname, '../../hooks')
@@ -198,7 +201,7 @@ export async function updateCommand(flags = {}) {
       runtime_status: 'updated',
       updated: updatedPaths,
       repaired_skill_roots: repairedSkillRoots,
-      skill_updates: skillUpdates.map((u) => ({ path: u.path, count: u.count })),
+      skill_updates: skillUpdates,
       hook_updated: hookUpdated > 0,
       adapters_created: createdAdapters,
       guided_workflows: engine.registered.length - 1,

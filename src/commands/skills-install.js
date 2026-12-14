@@ -3,8 +3,9 @@ import fse from 'fs-extra'
 import { resolveTargetDir } from '../utils/command-context.js'
 import { scanSkillsDir, parseFrontmatter } from '../utils/skills.js'
 import { readActiveTools, writeActiveTools } from '../utils/active-tools.js'
-import { detectCodingAgents, AGENT_CONFIGS } from '../utils/agents.js'
-import { generateWrapperContent, writeWrappers } from '../utils/wrappers.js'
+import { toolNames } from '../utils/provider-registry.js'
+import { detectCodingAgents } from '../utils/agents.js'
+import { generateWrapperContent, wrapperRoots, writeWrappers } from '../utils/wrappers.js'
 import { blankLine } from '../utils/output.js'
 
 export async function skillsInstallCommand(positionalArgs = [], flags = {}) {
@@ -45,11 +46,10 @@ export async function skillsInstallCommand(positionalArgs = [], flags = {}) {
 
   if (flags.agents) {
     selectedAgents = flags.agents.split(',').map((s) => s.trim())
-    const validAgents = Object.keys(AGENT_CONFIGS)
-    const unknownAgents = selectedAgents.filter((a) => !validAgents.includes(a))
+    const unknownAgents = selectedAgents.filter((a) => !toolNames.includes(a))
     if (unknownAgents.length > 0) {
       console.error(`Unknown agents: ${unknownAgents.join(', ')}`)
-      console.error(`Valid agents: ${validAgents.join(', ')}`)
+      console.error(`Valid agents: ${toolNames.join(', ')}`)
       process.exitCode = 1
       return
     }
@@ -57,8 +57,7 @@ export async function skillsInstallCommand(positionalArgs = [], flags = {}) {
     selectedAgents = detectCodingAgents(targetDir)
     if (selectedAgents.length === 0) {
       console.error(
-        'No coding agents detected. Specify --agents with one or more of: ' +
-          Object.keys(AGENT_CONFIGS).join(', ')
+        'No coding agents detected. Specify --agents with one or more of: ' + toolNames.join(', ')
       )
       process.exitCode = 1
       return
@@ -68,6 +67,7 @@ export async function skillsInstallCommand(positionalArgs = [], flags = {}) {
   const activeTools = await readActiveTools(specdevPath)
   const today = new Date().toISOString().slice(0, 10)
 
+  const roots = wrapperRoots(selectedAgents)
   const installedDetails = []
 
   for (const skillName of selectedSkills) {
@@ -81,11 +81,10 @@ export async function skillsInstallCommand(positionalArgs = [], flags = {}) {
     const wrapperContent = generateWrapperContent({
       name: frontmatter.name || skillName,
       description: frontmatter.description || '',
-      summary: '',
     })
 
     // Write wrappers to each agent
-    const wrapperPaths = writeWrappers(targetDir, skillName, wrapperContent, selectedAgents)
+    const wrapperPaths = writeWrappers(targetDir, skillName, wrapperContent, roots)
 
     // Extract triggers from frontmatter if present
     const triggers = frontmatter.triggers || null
