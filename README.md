@@ -123,6 +123,30 @@ read-only access fail before launch. `network: false` means SpecDev grants no
 network capability through the adapter, not that it makes claims about a
 provider's internal connectivity.
 
+### Use Google Antigravity CLI (AGY)
+
+Run `agy` in an initialized project to use the shared `AGENTS.md` and the
+commands in `.agents/skills/`. Use `specdev skills install --skills=<name> --agents=agy`
+to target AGY explicitly.
+
+For delegated work, choose a model from `agy models`. For example, set the
+following in `.specdev/cache/agents.local.yaml` for a local reviewer.
+
+```yaml
+reviewer:
+  provider: agy
+  model: gemini-4-neon-xhigh
+  effort: xhigh
+  network: false
+```
+
+Use the same fields under `worker` for spawned implementation. Specify the model
+when switching to AGY. Omit effort to use the model's setting. AGY uses a fresh
+session for each invocation. Reviewers use native file reads with edits and
+shell commands disabled.
+
+### Reviewer continuation
+
 The first standalone Assignment implementation review is always fresh. When a
 Claude primary review requests ordinary repair, SpecDev may keep one ignored,
 24-hour, single-use lease and resume that exact provider session for the

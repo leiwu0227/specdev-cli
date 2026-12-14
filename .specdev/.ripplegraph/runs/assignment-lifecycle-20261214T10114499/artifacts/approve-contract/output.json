@@ -1,0 +1,12 @@
+{
+  "approved": true,
+  "contract_hash": "fc3c776a70ac154b556db0b71edd65035ecf091769c77a67f81dd201f76bb952",
+  "actor": "user",
+  "approved_at": "2026-12-14T10:34:18.901Z",
+  "review_override": false,
+  "review_policy": {
+    "brainstorm": "optional",
+    "implementation": "required"
+  },
+  "revision": "d61116f96f3085b1c695b34812a1d4093e644e1b"
+}

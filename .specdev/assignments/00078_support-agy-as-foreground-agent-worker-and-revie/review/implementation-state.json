@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "mode": "automatic",
+  "stage": "complete",
+  "primary_round": 1,
+  "round": 1,
+  "history": [
+    {
+      "round": 1,
+      "candidate_digest": "b05dbca0d3fe38a0b1775260618d245d0b3731a2d882eef9d35bce875512e280",
+      "findings_digest": "6f7dfa5b6ad5777a50171f321888d54c095a1cf8930c2145cf686baf97a743f1"
+    }
+  ],
+  "profile": {
+    "provider": "claude",
+    "model": "opus",
+    "effort": "xhigh",
+    "filesystem": "read-only",
+    "network": false,
+    "timeout_ms": 1200000
+  },
+  "guide_ids": [],
+  "contract_hash": "fc3c776a70ac154b556db0b71edd65035ecf091769c77a67f81dd201f76bb952",
+  "candidate_receipt_identity": "109d3257b9e4b6c4e2d7eceb2b0b6d31f5703b8708fe2ab4b33db7a282267f4b",
+  "status": "approved",
+  "candidate_digest": "b05dbca0d3fe38a0b1775260618d245d0b3731a2d882eef9d35bce875512e280",
+  "findings_digest": "6f7dfa5b6ad5777a50171f321888d54c095a1cf8930c2145cf686baf97a743f1",
+  "attempt": "Attempt-00198",
+  "updated_at": "2026-12-14T10:45:27.804Z",
+  "reviewer_continuity": {
+    "mode": "fresh"
+  },
+  "material_divergence": false,
+  "scope_divergence": "clarifying",
+  "procedure_divergence": "none",
+  "evidence_integrity": "complete",
+  "user_reapproval_required": false,
+  "taxonomy_source": "structured",
+  "reviewer_continuation_lease": "unavailable"
+}

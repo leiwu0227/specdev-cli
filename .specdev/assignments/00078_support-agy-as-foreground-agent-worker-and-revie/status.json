@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": "00078",
+  "kind": "change",
+  "description": "Support AGY as foreground agent, worker and reviewer through a unified provider registry",
+  "run_id": "assignment-lifecycle-20261214T10114499",
+  "created_at": "2026-12-14T10:11:45.001Z",
+  "review_policy": {
+    "brainstorm": "optional",
+    "implementation": "required"
+  },
+  "updated_at": "2026-12-14T10:45:27.942Z",
+  "review_policy_frozen_at": "2026-12-14T10:34:18.901Z",
+  "approved_at": "2026-12-14T10:34:18.901Z",
+  "git_boundary": {
+    "version": 1,
+    "starting_git_commit_hash": "d61116f96f3085b1c695b34812a1d4093e644e1b",
+    "starting_branch": "main",
+    "starting_worktree": "clean",
+    "adopted_path_count": 0,
+    "established_at": "2026-12-14T10:34:20.292Z"
+  },
+  "implementation_execution": {
+    "version": 1,
+    "configured_mode": "auto",
+    "effective_mode": "inline",
+    "source": "auto-default",
+    "reason": null,
+    "owner": "foreground-agent",
+    "frozen_at": "2026-12-14T10:34:20.243Z"
+  },
+  "status": "completed",
+  "completed_at": "2026-12-14T10:45:27.864Z",
+  "activity": {
+    "attempt_count": 1,
+    "orchestration_attempt_count": 0,
+    "provider_attempt_count": 1,
+    "provider_attempts": {
+      "total": 1,
+      "completed": 1,
+      "failed": 0,
+      "blocked": 0,
+      "interrupted": 0,
+      "running": 0
+    },
+    "elapsed_ms": 668963,
+    "agent_duration_ms": 233892,
+    "provider_reported_tokens": null
+  },
+  "delivery_phase": "ready",
+  "delivery_prepared_at": "2026-12-14T10:45:27.942Z"
+}

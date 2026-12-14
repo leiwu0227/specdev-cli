@@ -284,8 +284,9 @@ Mission implementation instead uses its explicit post-approval choice. Ignored
 `cache/agents.local.yaml` overrides repository configuration on one machine.
 Prompts and up to three selected guides define temporary work; there are no
 permanent reviewer personas.
+For AGY, set `provider: agy` and specify a model from `agy models` in the selected role. Use `network: false`. AGY uses fresh sessions.
 Only `specdev reviewloop` produces a transition-authorizing result envelope.
-Native Codex, Claude, or Cursor review sessions remain advisory and their plain
+Native Codex, Claude, AGY, or Cursor review sessions remain advisory and their plain
 Markdown must not be treated as a SpecDev verdict.
 
 An unwanted nonterminal Mission ends with `specdev mission abandon M00001

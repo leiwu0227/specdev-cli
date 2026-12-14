@@ -1,0 +1,86 @@
+{
+  "runId": "assignment-lifecycle-20261214T10114499",
+  "status": "completed",
+  "rootGraph": "assignment-lifecycle",
+  "workflow": {
+    "id": "specdev-workspace",
+    "version": "1.0.0"
+  },
+  "position": {
+    "graph": "assignment-lifecycle",
+    "node": "done"
+  },
+  "createdAt": "2026-12-14T10:11:44.995Z",
+  "updatedAt": "2026-12-14T10:45:27.863Z",
+  "outputs": {
+    "create-assignment": {
+      "id": "00078",
+      "name": "00078_support-agy-as-foreground-agent-worker-and-revie",
+      "path": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie",
+      "description": "Support AGY as foreground agent, worker and reviewer through a unified provider registry",
+      "review_policy": {
+        "brainstorm": "optional",
+        "implementation": "required"
+      }
+    },
+    "brainstorm": {
+      "contract": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie/brainstorm/contract.md",
+      "contract_hash": "fc3c776a70ac154b556db0b71edd65035ecf091769c77a67f81dd201f76bb952"
+    },
+    "approve-contract": {
+      "approved": true,
+      "contract_hash": "fc3c776a70ac154b556db0b71edd65035ecf091769c77a67f81dd201f76bb952",
+      "actor": "user",
+      "approved_at": "2026-12-14T10:34:18.901Z",
+      "review_override": false,
+      "review_policy": {
+        "brainstorm": "optional",
+        "implementation": "required"
+      },
+      "revision": "d61116f96f3085b1c695b34812a1d4093e644e1b"
+    },
+    "design": {
+      "plan": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie/design/plan.md",
+      "attempt": "inline-foreground"
+    },
+    "implementation": {
+      "progress": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie/implementation/progress.json",
+      "outcome": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie/outcome.md",
+      "attempt": "inline-foreground"
+    },
+    "implementation-review": {
+      "approved": true,
+      "verdict": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie/review/implementation-verdict.md",
+      "attempt": "Attempt-00198",
+      "disposition": "approved"
+    }
+  },
+  "gateDecisions": {
+    "approve-contract": {
+      "approved": true,
+      "contract_hash": "fc3c776a70ac154b556db0b71edd65035ecf091769c77a67f81dd201f76bb952",
+      "actor": "user",
+      "approved_at": "2026-12-14T10:34:18.901Z",
+      "review_override": false,
+      "review_policy": {
+        "brainstorm": "optional",
+        "implementation": "required"
+      },
+      "revision": "d61116f96f3085b1c695b34812a1d4093e644e1b"
+    }
+  },
+  "graphSource": {
+    "kind": "package",
+    "graphId": "assignment-lifecycle",
+    "graphVersion": "2.4.0",
+    "packagePath": "workflows/assignment-lifecycle@2.4.0"
+  },
+  "stack": [],
+  "frameCounter": 0,
+  "finalOutput": {
+    "approved": true,
+    "verdict": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie/review/implementation-verdict.md",
+    "attempt": "Attempt-00198",
+    "disposition": "approved"
+  }
+}

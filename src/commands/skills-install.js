@@ -56,8 +56,10 @@ export async function skillsInstallCommand(positionalArgs = [], flags = {}) {
   } else {
     selectedAgents = detectCodingAgents(targetDir)
     if (selectedAgents.length === 0) {
-      console.error('No coding agents detected. Create .claude/, .codex/, or .opencode/ first.')
-      console.error('Or specify agents with --agents=claude-code,codex')
+      console.error(
+        'No coding agents detected. Specify --agents with one or more of: ' +
+          Object.keys(AGENT_CONFIGS).join(', ')
+      )
       process.exitCode = 1
       return
     }
@@ -93,7 +95,7 @@ export async function skillsInstallCommand(positionalArgs = [], flags = {}) {
       installed: today,
       validation: 'none',
       lastValidated: null,
-      wrappers: wrapperPaths,
+      wrappers: [...new Set([...(activeTools.tools[skillName]?.wrappers || []), ...wrapperPaths])],
       ...(triggers ? { triggers } : {}),
     }
 

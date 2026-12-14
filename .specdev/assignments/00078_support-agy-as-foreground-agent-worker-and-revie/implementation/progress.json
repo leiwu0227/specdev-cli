@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "T-1",
+      "status": "completed"
+    },
+    {
+      "id": "T-2",
+      "status": "completed"
+    },
+    {
+      "id": "T-3",
+      "status": "completed"
+    },
+    {
+      "id": "T-4",
+      "status": "completed"
+    }
+  ],
+  "selected_guides": {
+    "implementation": [],
+    "review": []
+  },
+  "selected_guide_versions": {
+    "implementation": [],
+    "review": []
+  },
+  "verification": [
+    {
+      "command": "node tests/test-agy.js",
+      "status": "failed",
+      "duration_ms": 2706,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Provider configuration, installation, skills and execution regressions",
+      "role": "authoritative_acceptance"
+    },
+    {
+      "command": "node tests/test-agents.js",
+      "status": "passed",
+      "duration_ms": 60,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Provider configuration, installation, skills and execution regressions",
+      "role": "qualification"
+    },
+    {
+      "command": "node tests/test-init-platform.js",
+      "status": "passed",
+      "duration_ms": 2987,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Provider configuration, installation, skills and execution regressions",
+      "role": "qualification"
+    },
+    {
+      "command": "node tests/test-update-skill-roots.js",
+      "status": "passed",
+      "duration_ms": 461,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Provider configuration, installation, skills and execution regressions",
+      "role": "qualification"
+    },
+    {
+      "command": "node tests/test-update-skills.js",
+      "status": "passed",
+      "duration_ms": 2169,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Provider configuration, installation, skills and execution regressions",
+      "role": "qualification"
+    },
+    {
+      "command": "node tests/test-skills-install.js",
+      "status": "passed",
+      "duration_ms": 678,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Provider configuration, installation, skills and execution regressions",
+      "role": "qualification"
+    },
+    {
+      "command": "node tests/test-skills-sync.js",
+      "status": "passed",
+      "duration_ms": 866,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Provider configuration, installation, skills and execution regressions",
+      "role": "qualification"
+    },
+    {
+      "command": "node tests/test-skills-remove.js",
+      "status": "passed",
+      "duration_ms": 768,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Provider configuration, installation, skills and execution regressions",
+      "role": "qualification"
+    },
+    {
+      "command": "node tests/test-vnext-foundations.js",
+      "status": "passed",
+      "duration_ms": 2415,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Provider configuration, installation, skills and execution regressions",
+      "role": "qualification"
+    },
+    {
+      "command": "node tests/test-agy.js",
+      "status": "passed",
+      "duration_ms": 2717,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Provider configuration, installation, skills and execution regressions",
+      "role": "authoritative_acceptance"
+    },
+    {
+      "command": "node tests/test-reviewloop-modes.js",
+      "status": "passed",
+      "duration_ms": 13758,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Provider configuration, installation, skills and execution regressions",
+      "role": "qualification"
+    },
+    {
+      "command": "Live AGY worker via runSpawnedAgent in synthetic Git project",
+      "status": "passed",
+      "duration_ms": 23306,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Live AGY scoped worker and read-only review",
+      "role": "qualification"
+    },
+    {
+      "command": "Live AGY reviewer via runSpawnedAgent in synthetic Git project",
+      "status": "passed",
+      "duration_ms": 35566,
+      "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+      "scope": "Live AGY scoped worker and read-only review",
+      "role": "qualification"
+    }
+  ],
+  "deviations": [],
+  "follow_up": "none"
+}

@@ -1,3 +1,4 @@
+import { executionProviders, providers } from './provider-registry.js'
 import { join } from 'node:path'
 import fse from 'fs-extra'
 import { parse } from 'yaml'
@@ -6,7 +7,6 @@ import { resolveProviderAccessPolicy } from './provider-adapters.js'
 const ROLE_NAMES = new Set(['worker', 'reviewer'])
 const TOP_LEVEL_NAMES = new Set([...ROLE_NAMES, 'implementation'])
 const IMPLEMENTATION_MODES = new Set(['auto', 'inline', 'spawned'])
-const PROVIDERS = new Set(['codex', 'claude', 'cursor'])
 const DEFAULT_PROFILES = {
   worker: { provider: 'codex', model: 'gpt-5', effort: 'high', timeout: '60m' },
   reviewer: { provider: 'claude', model: 'opus', effort: 'high', timeout: '20m' },
@@ -16,11 +16,18 @@ export async function resolveAgentProfile(specdevPath, role, explicit = {}) {
   if (!ROLE_NAMES.has(role)) throw new Error(`unknown agent profile: ${role}`)
   const repository = await readAgentConfiguration(join(specdevPath, 'agents.yaml'))
   const local = await readAgentConfiguration(join(specdevPath, 'cache', 'agents.local.yaml'))
-  const profile = {
-    ...DEFAULT_PROFILES[role],
-    ...(repository[role] || {}),
-    ...(local[role] || {}),
-    ...removeUndefined(explicit),
+  const profile = { ...DEFAULT_PROFILES[role] }
+  for (const layer of [repository[role], local[role], removeUndefined(explicit)]) {
+    if (!layer) continue
+    const next = String(layer.provider ?? profile.provider).trim()
+    if (
+      next !== profile.provider &&
+      (providers[next]?.explicitModel || providers[profile.provider]?.explicitModel)
+    ) {
+      delete profile.model
+      delete profile.effort
+    }
+    Object.assign(profile, layer)
   }
   return validateProfile(role, profile)
 }
@@ -36,24 +43,20 @@ export function validateProfile(role, profile) {
   const model = nullableText(profile.model)
   const effort = nullableText(profile.effort)
   const network = profile.network ?? false
-  if (!PROVIDERS.has(provider)) {
-    throw new Error(`${role} profile provider must be codex, claude, or cursor`)
+  if (!executionProviders.includes(provider)) {
+    throw new Error(`${role} profile provider must be one of ${executionProviders.join(', ')}`)
   }
-  if (!model) throw new Error(`${role} profile model is required`)
+  if (!model) throw new Error(`${role} profile model is required for ${provider}`)
   if (typeof network !== 'boolean') {
     throw new Error(`${role} profile network must be true or false`)
   }
   const accessPolicy = resolveProviderAccessPolicy({ profile: { provider, network }, role })
 
-  const supportedEffort = {
-    codex: new Set(['low', 'medium', 'high', 'xhigh']),
-    claude: new Set(['low', 'medium', 'high', 'xhigh', 'max']),
-    cursor: new Set(),
-  }[provider]
-  if (effort && !supportedEffort.has(effort)) {
+  const supportedEffort = providers[provider].efforts
+  if (effort && !supportedEffort.includes(effort)) {
     const suffix =
-      supportedEffort.size > 0
-        ? `; supported values: ${[...supportedEffort].join(', ')}`
+      supportedEffort.length > 0
+        ? `; supported values: ${supportedEffort.join(', ')}`
         : '; this provider adapter does not support an effort setting'
     throw new Error(`${provider} does not support effort=${effort}${suffix}`)
   }

@@ -1,0 +1,419 @@
+{
+  "version": 1,
+  "kind": "standalone_assignment_candidate",
+  "completeness": "complete",
+  "identity": "109d3257b9e4b6c4e2d7eceb2b0b6d31f5703b8708fe2ab4b33db7a282267f4b",
+  "assignment": {
+    "id": "00078",
+    "folder": "00078_support-agy-as-foreground-agent-worker-and-revie"
+  },
+  "implementation_execution": {
+    "version": 1,
+    "configured_mode": "auto",
+    "effective_mode": "inline",
+    "source": "auto-default",
+    "reason": null,
+    "owner": "foreground-agent",
+    "frozen_at": "2026-12-14T10:34:20.243Z"
+  },
+  "contract": {
+    "path": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie/brainstorm/contract.md",
+    "hash": "fc3c776a70ac154b556db0b71edd65035ecf091769c77a67f81dd201f76bb952"
+  },
+  "acceptance": {
+    "total": 4,
+    "items": [
+      {
+        "id": "AC-1",
+        "evidence": "test-agy.js, test-agents.js and test-vnext-foundations.js cover provider switching, missing model, effort, network policy, discovery and existing provider behavior.",
+        "result": "passed"
+      },
+      {
+        "id": "AC-2",
+        "evidence": "test-agy.js covers shared instructions, explicit install without detection, wrapper sync, removal and repeated updates. init-platform, update-skill-roots, update-skills and the three skills scripts passed.",
+        "result": "passed"
+      },
+      {
+        "id": "AC-3",
+        "evidence": "Live AGY worker changed fixture.txt from value=pending to value=copper-849. test-agy.js rejects denied, empty and invalid results.",
+        "result": "passed"
+      },
+      {
+        "id": "AC-4",
+        "evidence": "test-agy.js exercises reviewloop brainstorm. The live reviewer read copper-849 and reported native edit and terminal write denials. The host confirmed unchanged contents. test-reviewloop-modes.js passed.",
+        "result": "passed"
+      }
+    ],
+    "omitted": 0,
+    "counts": {
+      "passed": 4,
+      "failed": 0,
+      "blocked": 0,
+      "missing": 0
+    }
+  },
+  "verification_boundary": null,
+  "verification": {
+    "total": 13,
+    "items": [
+      {
+        "command": "node tests/test-agy.js",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "scope": "Provider configuration, installation, skills and execution regressions",
+        "status": "passed",
+        "duration_ms": 2717,
+        "role": "authoritative_acceptance",
+        "role_source": "explicit",
+        "attempts": 2,
+        "superseded": 1,
+        "history_counts": {
+          "passed": 1,
+          "failed": 1,
+          "skipped": 0,
+          "missing": 0
+        }
+      },
+      {
+        "command": "node tests/test-agents.js",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "scope": "Provider configuration, installation, skills and execution regressions",
+        "status": "passed",
+        "duration_ms": 60,
+        "role": "qualification",
+        "role_source": "explicit",
+        "attempts": 1,
+        "superseded": 0,
+        "history_counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        }
+      },
+      {
+        "command": "node tests/test-init-platform.js",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "scope": "Provider configuration, installation, skills and execution regressions",
+        "status": "passed",
+        "duration_ms": 2987,
+        "role": "qualification",
+        "role_source": "explicit",
+        "attempts": 1,
+        "superseded": 0,
+        "history_counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        }
+      },
+      {
+        "command": "node tests/test-update-skill-roots.js",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "scope": "Provider configuration, installation, skills and execution regressions",
+        "status": "passed",
+        "duration_ms": 461,
+        "role": "qualification",
+        "role_source": "explicit",
+        "attempts": 1,
+        "superseded": 0,
+        "history_counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        }
+      },
+      {
+        "command": "node tests/test-update-skills.js",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "scope": "Provider configuration, installation, skills and execution regressions",
+        "status": "passed",
+        "duration_ms": 2169,
+        "role": "qualification",
+        "role_source": "explicit",
+        "attempts": 1,
+        "superseded": 0,
+        "history_counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        }
+      },
+      {
+        "command": "node tests/test-skills-install.js",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "scope": "Provider configuration, installation, skills and execution regressions",
+        "status": "passed",
+        "duration_ms": 678,
+        "role": "qualification",
+        "role_source": "explicit",
+        "attempts": 1,
+        "superseded": 0,
+        "history_counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        }
+      },
+      {
+        "command": "node tests/test-skills-sync.js",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "scope": "Provider configuration, installation, skills and execution regressions",
+        "status": "passed",
+        "duration_ms": 866,
+        "role": "qualification",
+        "role_source": "explicit",
+        "attempts": 1,
+        "superseded": 0,
+        "history_counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        }
+      },
+      {
+        "command": "node tests/test-skills-remove.js",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "scope": "Provider configuration, installation, skills and execution regressions",
+        "status": "passed",
+        "duration_ms": 768,
+        "role": "qualification",
+        "role_source": "explicit",
+        "attempts": 1,
+        "superseded": 0,
+        "history_counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        }
+      },
+      {
+        "command": "node tests/test-vnext-foundations.js",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "scope": "Provider configuration, installation, skills and execution regressions",
+        "status": "passed",
+        "duration_ms": 2415,
+        "role": "qualification",
+        "role_source": "explicit",
+        "attempts": 1,
+        "superseded": 0,
+        "history_counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        }
+      },
+      {
+        "command": "node tests/test-reviewloop-modes.js",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "scope": "Provider configuration, installation, skills and execution regressions",
+        "status": "passed",
+        "duration_ms": 13758,
+        "role": "qualification",
+        "role_source": "explicit",
+        "attempts": 1,
+        "superseded": 0,
+        "history_counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        }
+      },
+      {
+        "command": "Live AGY worker via runSpawnedAgent in synthetic Git project",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "scope": "Live AGY scoped worker and read-only review",
+        "status": "passed",
+        "duration_ms": 23306,
+        "role": "qualification",
+        "role_source": "explicit",
+        "attempts": 1,
+        "superseded": 0,
+        "history_counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        }
+      },
+      {
+        "command": "Live AGY reviewer via runSpawnedAgent in synthetic Git project",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "scope": "Live AGY scoped worker and read-only review",
+        "status": "passed",
+        "duration_ms": 35566,
+        "role": "qualification",
+        "role_source": "explicit",
+        "attempts": 1,
+        "superseded": 0,
+        "history_counts": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        }
+      }
+    ],
+    "omitted": 0,
+    "counts": {
+      "passed": 12,
+      "failed": 1,
+      "skipped": 0,
+      "missing": 0
+    },
+    "by_role": {
+      "qualification": {
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "missing": 0
+      },
+      "authoritative_acceptance": {
+        "passed": 1,
+        "failed": 1,
+        "skipped": 0,
+        "missing": 0
+      }
+    },
+    "raw": {
+      "total": 13,
+      "counts": {
+        "passed": 12,
+        "failed": 1,
+        "skipped": 0,
+        "missing": 0
+      },
+      "by_role": {
+        "qualification": {
+          "passed": 11,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        },
+        "authoritative_acceptance": {
+          "passed": 1,
+          "failed": 1,
+          "skipped": 0,
+          "missing": 0
+        }
+      }
+    },
+    "effective": {
+      "total": 12,
+      "counts": {
+        "passed": 12,
+        "failed": 0,
+        "skipped": 0,
+        "missing": 0
+      },
+      "by_role": {
+        "qualification": {
+          "passed": 11,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        },
+        "authoritative_acceptance": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0,
+          "missing": 0
+        }
+      }
+    },
+    "superseded": 1,
+    "authoritative_evidence": [
+      {
+        "command": "node tests/test-agy.js",
+        "revision": "working-tree@d61116f96f3085b1c695b34812a1d4093e644e1b",
+        "status": "passed"
+      }
+    ],
+    "authoritative_evidence_omitted": 0
+  },
+  "changed_project_paths": {
+    "count": 19,
+    "groups": [
+      {
+        "name": "(root)",
+        "count": 2,
+        "paths": [
+          "README.md",
+          "package.json"
+        ],
+        "omitted": 0
+      },
+      {
+        "name": "src",
+        "count": 15,
+        "paths": [
+          "src/commands/init.js",
+          "src/commands/skills-install.js",
+          "src/commands/skills-sync.js",
+          "src/commands/update.js",
+          "src/utils/agent-profiles.js",
+          "src/utils/agents.js",
+          "src/utils/provider-adapters.js",
+          "src/utils/provider-registry.js"
+        ],
+        "omitted": 7
+      },
+      {
+        "name": "templates",
+        "count": 1,
+        "paths": [
+          "templates/.specdev/_guides/workflow.md"
+        ],
+        "omitted": 0
+      },
+      {
+        "name": "tests",
+        "count": 1,
+        "paths": [
+          "tests/test-agy.js"
+        ],
+        "omitted": 0
+      }
+    ],
+    "omitted_groups": 0
+  },
+  "unresolved_risks": {
+    "status": "present",
+    "items": [
+      "AGY CLI argument size limits apply to long prompts. AGY reviewers use native file reads because shell commands are denied. The adapter rejects reported denied actions conservatively. A successful model report alone cannot prove that arbi...",
+      "The initial integration fixture lacked project context. The first live reviewer fixture used a result location outside a candidate. Both were corrected and passed. All ten focused scripts and both live roles passed. The live probes used..."
+    ],
+    "source": "canonical_section"
+  },
+  "artifacts": {
+    "contract": {
+      "path": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie/brainstorm/contract.md",
+      "exists": true,
+      "digest": "fc3c776a70ac154b556db0b71edd65035ecf091769c77a67f81dd201f76bb952"
+    },
+    "plan": {
+      "path": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie/design/plan.md",
+      "exists": true,
+      "digest": "81077172ab61c6b8de7db2a4b606cad580572d4c1b5b8abab774fe52dd74586f"
+    },
+    "progress": {
+      "path": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie/implementation/progress.json",
+      "exists": true,
+      "digest": "5e2ce059902af62487752625d019ca3ed49207479be8b5bee45683f2c2d4af9d"
+    },
+    "outcome": {
+      "path": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie/outcome.md",
+      "exists": true,
+      "digest": "c799620668ec404c084b1ba4b34b1093b6742258597aec5d924c9d2fc67a6333"
+    }
+  },
+  "issues": [],
+  "issues_omitted": 0
+}

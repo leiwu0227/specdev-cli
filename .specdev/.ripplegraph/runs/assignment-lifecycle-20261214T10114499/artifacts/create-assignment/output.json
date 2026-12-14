@@ -1,0 +1,10 @@
+{
+  "id": "00078",
+  "name": "00078_support-agy-as-foreground-agent-worker-and-revie",
+  "path": ".specdev/assignments/00078_support-agy-as-foreground-agent-worker-and-revie",
+  "description": "Support AGY as foreground agent, worker and reviewer through a unified provider registry",
+  "review_policy": {
+    "brainstorm": "optional",
+    "implementation": "required"
+  }
+}

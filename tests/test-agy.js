@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import {
+  mkdtempSync,
+  writeFileSync,
+  readFileSync,
+  mkdirSync,
+  rmSync,
+  existsSync,
+  realpathSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, delimiter } from 'node:path'
+import { createMockToolSkill } from './helpers.js'
+import { resolveAgentProfile } from '../src/utils/agent-profiles.js'
+import { detectCodingAgents } from '../src/utils/agents.js'
+import { runSpawnedAgent } from '../src/utils/spawned-agent.js'
+
+const root = realpathSync(mkdtempSync(join(tmpdir(), 'specdev-agy-')))
+const specdevPath = join(root, '.specdev')
+const cli = join(import.meta.dirname, '../bin/specdev.js')
+const read = (file) => readFileSync(file, 'utf8')
+function run(...args) {
+  return JSON.parse(
+    execFileSync(process.execPath, [cli, ...args, '--json'], { cwd: root, encoding: 'utf8' })
+  )
+}
+const bin = join(root, 'bin')
+const oldPath = process.env.PATH
+try {
+  execFileSync('git', ['init', '--quiet'], { cwd: root })
+  const instructions = join(root, 'AGENTS.md')
+  writeFileSync(instructions, '# Local rules\n')
+  assert.deepEqual(detectCodingAgents(root), [])
+  run('init')
+  assert.equal(read(instructions), '# Local rules\n')
+  const skills = join(root, '.agents', 'skills')
+  const core = join(skills, 'specdev-start', 'SKILL.md')
+  assert.match(read(core), /name: specdev-start/)
+  rmSync(skills, { recursive: true })
+  createMockToolSkill(root)
+  run('skills', 'install', '--skills=mock-tool', '--agents=agy')
+  const tool = join(skills, 'mock-tool', 'SKILL.md')
+  assert.match(read(tool), /mock-tool/)
+  run('skills', 'install', '--skills=mock-tool', '--agents=codex')
+  rmSync(tool)
+  run('skills', 'sync')
+  assert.match(read(tool), /mock-tool/)
+  run('skills', 'remove', 'mock-tool')
+  assert(!existsSync(tool))
+  assert(!existsSync(join(root, '.codex', 'skills', 'mock-tool', 'SKILL.md')))
+  mkdirSync(join(skills, 'reviewloop'))
+  const custom = join(skills, 'reviewloop', 'SKILL.md')
+  writeFileSync(custom, 'My skill')
+  run('update')
+  run('update')
+  assert.equal(read(custom), 'My skill')
+  assert.match(read(core), /name: specdev-start/)
+  assert(detectCodingAgents(root).includes('agy'))
+  const profile = { provider: 'agy', model: 'gemini-4-neon-xhigh' }
+  await assert.rejects(
+    resolveAgentProfile(specdevPath, 'worker', { provider: 'agy' }),
+    /model is required/
+  )
+  await assert.rejects(
+    resolveAgentProfile(specdevPath, 'worker', { ...profile, effort: 'unknown' }),
+    /effort/
+  )
+  await assert.rejects(
+    resolveAgentProfile(specdevPath, 'reviewer', { ...profile, network: true }),
+    /network-enabled/
+  )
+  const worker = await resolveAgentProfile(specdevPath, 'worker', profile)
+  assert.equal(worker.effort, null)
+  mkdirSync(bin)
+  process.env.PATH = bin + delimiter + oldPath
+  writeFileSync(
+    join(bin, 'agy'),
+    `#!/usr/bin/env node
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const args=process.argv.slice(2)
+const option=key=>args[args.indexOf(key)+1]
+assert.equal(option('--model'),'gemini-4-neon-xhigh')
+assert(args.includes('--sandbox'))
+assert(!args.includes('--continue')&&!args.includes('--resume')&&!args.includes('--dangerously-skip-permissions'))
+const {permissions}=JSON.parse(option('--settings'))
+const prompt=args.find(a=>a.startsWith('--print='))
+assert(prompt)
+let response, denied_actions
+if(args.includes('accept-edits')){
+  assert(permissions.allow.includes('write_file('+process.cwd()+')'))
+  response='---\\nstatus: completed\\nfollow_up: none\\n---\\n\\n## Changes\\n\\nEdited fixture.'
+  if(prompt.includes('DENIED')) denied_actions=[{action:'write_file'}]
+  else if(prompt.includes('EMPTY')) response=''
+  else if(prompt.includes('INVALID')) response='ok'
+  else fs.writeFileSync('sample.txt','done')
+}else{
+  assert.equal(option('--effort'),'xhigh')
+  assert(permissions.deny.includes('command(*)') && permissions.deny.includes('write_file(*)'))
+  assert.equal(fs.readFileSync('sample.txt','utf8'),'done')
+  response='---\\nverdict: approved\\nmaterial_divergence: false\\n---\\n\\n## Findings\\n\\nNo blocking findings.'
+}
+console.log(JSON.stringify({status:'SUCCESS',response,denied_actions}))
+`,
+    { mode: 0o755 }
+  )
+  const invoke = (prompt) =>
+    runSpawnedAgent({
+      targetDir: root,
+      specdevPath,
+      role: 'worker',
+      profile: worker,
+      prompt,
+      resultPath: join(specdevPath, 'cache', 'worker.md'),
+      allowFormatCorrection: false,
+    })
+  const success = await invoke('edit sample.txt')
+  assert.equal(success.status, 'completed', success.error)
+  assert.equal(read(join(root, 'sample.txt')), 'done')
+  for (const prompt of ['DENIED', 'EMPTY', 'INVALID'])
+    assert.equal((await invoke(prompt)).status, 'failed')
+  writeFileSync(
+    join(specdevPath, 'agents.yaml'),
+    'reviewer:\n  provider: agy\n  model: gemini-4-neon-xhigh\n  effort: xhigh\n'
+  )
+  writeFileSync(join(specdevPath,'project_notes','big_picture.md'),'# Project Big Picture\n\n## Overview\n\nA focused temporary repository that exercises interactive AGY review commands.\n\n## Architecture\n\nSpecDev manages the workflow artifacts and Node.js runs the CLI regression fixture.\n')
+  const assignment = run('assignment', 'Inspect fixture')
+  const file = join(root, assignment.path, 'brainstorm', 'contract.md')
+  writeFileSync(file, read(file).replaceAll('TODO', 'Inspect sample.txt.'))
+  const review = run('reviewloop', 'brainstorm')
+  assert.equal(review.status, 'approved')
+  assert.equal(read(join(root, 'sample.txt')), 'done')
+  console.log('AGY integration passed')
+} finally {
+  process.env.PATH = oldPath
+  rmSync(root, { recursive: true, force: true })
+}

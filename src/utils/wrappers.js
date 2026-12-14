@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync, rmSync, readdirSync } from 'fs'
 import { join, dirname } from 'path'
-import { AGENT_CONFIGS } from './agents.js'
+import { AGENT_CONFIGS, checkSharedSkills } from './agents.js'
 
 export function generateWrapperContent({ name, description, summary, body }) {
   const fullDesc = summary ? `${description}. ${summary}` : description
@@ -32,6 +32,12 @@ Read the source skill file and follow its instructions.
 }
 
 export function writeWrappers(targetDir, name, content, agents) {
+  checkSharedSkills(
+    targetDir,
+    [name],
+    agents.map((id) => AGENT_CONFIGS[id]?.wrapperDir),
+    true
+  )
   const paths = []
   const written = new Set()
 

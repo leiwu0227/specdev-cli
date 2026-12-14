@@ -1,3 +1,4 @@
+import { checkSharedSkills } from '../utils/agents.js'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import {
@@ -151,6 +152,7 @@ export async function updateCommand(flags = {}) {
       blankLine()
     }
 
+    checkSharedSkills(targetDir, Object.keys(SKILL_FILES))
     const repairedSkillRoots = prepareCommandSkillDirectories(targetDir, COMMAND_SKILL_DIRS)
     const updatedPaths = await updateSpecdevSystem(templatePath, specdevPath)
     const engine = installWorkspaceEngine(targetDir)

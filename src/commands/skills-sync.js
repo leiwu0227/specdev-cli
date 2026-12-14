@@ -4,6 +4,7 @@ import { resolveTargetDir } from '../utils/command-context.js'
 import { scanSkillsDir, parseFrontmatter } from '../utils/skills.js'
 import { readActiveTools, writeActiveTools } from '../utils/active-tools.js'
 import { generateWrapperContent, writeWrappers, removeWrappers } from '../utils/wrappers.js'
+import { AGENT_CONFIGS } from '../utils/agents.js'
 import { blankLine } from '../utils/output.js'
 
 export async function skillsSyncCommand(flags = {}) {
@@ -47,9 +48,11 @@ export async function skillsSyncCommand(flags = {}) {
           description: fm.description || '',
           summary: '',
         })
-        const agents = activeTools.agents || []
-        const newPaths = writeWrappers(targetDir, name, wrapperContent, agents)
-        entry.wrappers = newPaths
+        const agents = Object.keys(AGENT_CONFIGS).filter((id) => {
+          const config = AGENT_CONFIGS[id]
+          return missing.includes(join(config.wrapperDir, config.wrapperFile(name)))
+        })
+        writeWrappers(targetDir, name, wrapperContent, agents)
         if (!flags.json) console.log(`  Regenerated wrappers: ${name}`)
         regeneratedNames.push(name)
         changed = true

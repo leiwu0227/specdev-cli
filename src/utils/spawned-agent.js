@@ -369,7 +369,10 @@ async function executeInvocation({
     processResult = await spawnInvocation({
       ...invocation,
       cwd: targetDir,
-      prompt: `${prompt.trim()}\n\n${attemptMilestonePrompt(targetDir, progressPaths.milestone)}\n`,
+      prompt:
+        invocation.milestones === false
+          ? prompt.trim()
+          : `${prompt.trim()}\n\n${attemptMilestonePrompt(targetDir, progressPaths.milestone)}\n`,
       timeoutMs: profile.timeout_ms,
       stdoutPath,
       stderrPath,
@@ -457,6 +460,7 @@ async function executeInvocation({
 function spawnInvocation({
   command,
   args,
+  promptPrefix,
   cwd,
   prompt,
   timeoutMs,
@@ -483,7 +487,7 @@ function spawnInvocation({
     let announcementBuffer = ''
     let progressEmission = null
     const streamProviderOutput = process.env.SPECDEV_AGENT_STREAM === '1'
-    const child = spawn(command, args, {
+    const child = spawn(command, promptPrefix ? [...args, promptPrefix + prompt] : args, {
       cwd,
       env: process.env,
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -547,7 +551,7 @@ function spawnInvocation({
     const progressTimer = setInterval(emitProgress, ATTEMPT_PROGRESS_INTERVAL_MS)
     progressTimer.unref?.()
 
-    child.stdin.end(prompt)
+    child.stdin.end(promptPrefix ? undefined : prompt)
     const captureAnnouncement = (chunk) => {
       announcementBuffer = `${announcementBuffer}${chunk.toString('utf-8')}`.slice(-4096)
       const next = extractSpecdevAnnouncement(announcementBuffer, {
@@ -618,7 +622,7 @@ function appendResultContract(prompt, kind, guides) {
       : '- none'
   const inspectionNote =
     kind === 'reviewer'
-      ? 'Use `git status` and read relevant untracked files directly; `git diff` alone may omit an untracked candidate.\n'
+      ? 'If shell commands are permitted, use `git status`. Read relevant untracked files directly. A diff alone may omit them.\n'
       : ''
   return `${prompt.trim()}\n\nKeep tool output narrow. Do not repeatedly print full files or full diffs; inspect targeted ranges and return as soon as the required evidence and artifacts are complete.\n${inspectionNote}\nGuides supplied by the host for this invocation:\n${guideLines}\n\nReturn only the strict result envelope below. Invalid formatting cannot advance the workflow.\n\n${resultEnvelopeInstructions(kind)}\n`
 }

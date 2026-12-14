@@ -1,3 +1,4 @@
+import { isSharedRoot, commandSkillContent } from './agents.js'
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
 import fse from 'fs-extra'
@@ -274,9 +275,11 @@ export function updateSkillFiles(targetDir, skillFiles, skillDirs = [join('.clau
       if (!existsSync(skillDir)) {
         mkdirSync(skillDir, { recursive: true })
       }
-      writeFileSync(join(skillDir, 'SKILL.md'), content, 'utf-8')
+      writeFileSync(join(skillDir, 'SKILL.md'), commandSkillContent(skillDirRoot, content), 'utf-8')
     }
 
+    updates.push({ path: skillDirRoot, count: Object.keys(skillFiles).length })
+    if (isSharedRoot(skillDirRoot)) continue
     for (const deprecatedSkillName of DEPRECATED_COMMAND_SKILLS) {
       const deprecatedSkillDir = join(skillsDir, deprecatedSkillName)
       if (existsSync(deprecatedSkillDir)) {
@@ -289,8 +292,6 @@ export function updateSkillFiles(targetDir, skillFiles, skillDirs = [join('.clau
     if (existsSync(reviewloopWrapper)) {
       rmSync(reviewloopWrapper, { recursive: true, force: true })
     }
-
-    updates.push({ path: skillDirRoot, count: Object.keys(skillFiles).length })
   }
 
   return updates
