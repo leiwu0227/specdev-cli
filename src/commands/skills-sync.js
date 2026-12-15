@@ -9,6 +9,7 @@ import {
   writeWrappers,
   removeWrappers,
 } from '../utils/wrappers.js'
+import { linkSources, linkTarget } from '../utils/skill-links.js'
 import { blankLine } from '../utils/output.js'
 
 export async function skillsSyncCommand(flags = {}) {
@@ -37,12 +38,22 @@ export async function skillsSyncCommand(flags = {}) {
   }
 
   const roots = [...wrapperRoots()]
-  // 2. Regenerate missing wrappers for active tools
+  // Repair missing wrappers and migrate independent copies of a shared skill.
   for (const [name, entry] of Object.entries(activeTools.tools)) {
     const wrapperPaths = entry.wrappers || []
-    const missing = wrapperPaths.filter((p) => !fse.pathExistsSync(join(targetDir, p)))
+    const targets = roots.filter((root) => {
+      const path = join(root, name, 'SKILL.md')
+      if (!wrapperPaths.includes(path)) return false
+      const file = fse.lstatSync(join(targetDir, path), { throwIfNoEntry: false })
+      if (!file) return true
+      const source = linkSources.get(root)
+      if (!source || !wrapperPaths.includes(join(source, name, 'SKILL.md'))) return false
+      return (
+        !file.isSymbolicLink() || fse.readlinkSync(join(targetDir, path)) !== linkTarget(root, name)
+      )
+    })
 
-    if (missing.length > 0) {
+    if (targets.length > 0) {
       // Re-read skill to regenerate
       const skillMdPath = join(toolsDir, name, 'SKILL.md')
       if (await fse.pathExists(skillMdPath)) {
@@ -52,8 +63,7 @@ export async function skillsSyncCommand(flags = {}) {
           name: fm.name || name,
           description: fm.description || '',
         })
-        const targets = roots.filter((root) => missing.includes(join(root, name, 'SKILL.md')))
-        writeWrappers(targetDir, name, wrapperContent, targets)
+        writeWrappers(targetDir, name, wrapperContent, targets, wrapperPaths)
         if (!flags.json) console.log(`  Regenerated wrappers: ${name}`)
         regeneratedNames.push(name)
         changed = true

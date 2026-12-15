@@ -1,4 +1,5 @@
-import { checkSharedSkills, writeCommandSkills } from '../utils/agents.js'
+import { checkSharedSkills } from '../utils/skill-links.js'
+import { writeCommandSkills } from '../utils/agents.js'
 import { providers } from '../utils/provider-registry.js'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join, dirname } from 'path'

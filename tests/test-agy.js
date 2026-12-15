@@ -8,6 +8,9 @@ import {
   rmSync,
   existsSync,
   realpathSync,
+  lstatSync,
+  readlinkSync,
+  symlinkSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, delimiter } from 'node:path'
@@ -37,17 +40,47 @@ try {
   const skills = join(root, '.agents', 'skills')
   const core = join(skills, 'specdev-start', 'SKILL.md')
   assert.match(read(core), /name: specdev-start/)
+  const codex = join(root, '.codex', 'skills')
+  const codexCore = join(codex, 'specdev-start', 'SKILL.md')
+  function assertShared(file, source) {
+    assert(lstatSync(file).isSymbolicLink())
+    assert(!readlinkSync(file).startsWith('/'))
+    assert.equal(realpathSync(file), source)
+  }
+  assertShared(core, codexCore)
+  // Simulate the two regular copies written by the previous installer.
+  rmSync(core)
+  writeFileSync(core, read(codexCore).trimEnd() + '\n\n<!-- Managed by SpecDev -->\n')
+  run('update')
+  assertShared(core, codexCore)
+  rmSync(core)
+  symlinkSync(instructions, core)
+  assert.throws(() => run('update'))
+  assert.equal(read(instructions), '# Local rules\n')
   rmSync(skills, { recursive: true })
   createMockToolSkill(root)
   run('skills', 'install', '--skills=mock-tool', '--agents=agy')
   const tool = join(skills, 'mock-tool', 'SKILL.md')
   assert.match(read(tool), /mock-tool/)
+  const codexTool = join(codex, 'mock-tool', 'SKILL.md')
+  assert(lstatSync(tool).isFile())
+  assert(!existsSync(codexTool))
   run('skills', 'install', '--skills=mock-tool', '--agents=codex')
+  assertShared(tool, codexTool)
+  rmSync(tool)
+  writeFileSync(tool, read(codexTool))
+  run('skills', 'sync')
+  assertShared(tool, codexTool)
+  rmSync(codexTool)
+  run('skills', 'sync')
+  assertShared(tool, codexTool)
   rmSync(tool)
   run('skills', 'sync')
   assert.match(read(tool), /mock-tool/)
+  assertShared(tool, codexTool)
+  rmSync(codexTool)
   run('skills', 'remove', 'mock-tool')
-  assert(!existsSync(tool))
+  assert.equal(lstatSync(tool, { throwIfNoEntry: false }), undefined)
   assert(!existsSync(join(root, '.codex', 'skills', 'mock-tool', 'SKILL.md')))
   mkdirSync(join(skills, 'reviewloop'))
   const custom = join(skills, 'reviewloop', 'SKILL.md')
@@ -56,6 +89,7 @@ try {
   run('update')
   assert.equal(read(custom), 'My skill')
   assert.match(read(core), /name: specdev-start/)
+  assertShared(core, codexCore)
   assert(detectCodingAgents(root).includes('agy'))
   const profile = { provider: 'agy', model: 'gemini-4-neon-xhigh' }
   await assert.rejects(
@@ -124,7 +158,10 @@ console.log(JSON.stringify({status:'SUCCESS',response,denied_actions}))
     join(specdevPath, 'agents.yaml'),
     'reviewer:\n  provider: agy\n  model: gemini-4-neon-xhigh\n  effort: xhigh\n'
   )
-  writeFileSync(join(specdevPath,'project_notes','big_picture.md'),'# Project Big Picture\n\n## Overview\n\nA focused temporary repository that exercises interactive AGY review commands.\n\n## Architecture\n\nSpecDev manages the workflow artifacts and Node.js runs the CLI regression fixture.\n')
+  writeFileSync(
+    join(specdevPath, 'project_notes', 'big_picture.md'),
+    '# Project Big Picture\n\n## Overview\n\nA focused temporary repository that exercises interactive AGY review commands.\n\n## Architecture\n\nSpecDev manages the workflow artifacts and Node.js runs the CLI regression fixture.\n'
+  )
   const assignment = run('assignment', 'Inspect fixture')
   const file = join(root, assignment.path, 'brainstorm', 'contract.md')
   writeFileSync(file, read(file).replaceAll('TODO', 'Inspect sample.txt.'))

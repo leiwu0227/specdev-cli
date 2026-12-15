@@ -4,6 +4,7 @@ import * as claude from './providers/claude.js'
 import * as cursor from './providers/cursor.js'
 import * as agy from './providers/agy.js'
 
+const codexSkills = join('.codex', 'skills')
 const sharedInstructions = { path: 'AGENTS.md', heading: 'AGENTS.md' }
 const delegated = ['worker', 'reviewer']
 const effort = ['low', 'medium', 'high', 'xhigh']
@@ -23,7 +24,7 @@ export const providers = {
   codex: {
     label: 'Codex',
     instructions: sharedInstructions,
-    skills: join('.codex', 'skills'),
+    skills: codexSkills,
     detect: '.codex',
     roles: delegated,
     efforts: effort,
@@ -44,7 +45,7 @@ export const providers = {
   },
   agy: {
     label: 'AGY',
-    sharedSkills: true,
+    linkFrom: codexSkills,
     explicitModel: true,
     instructions: sharedInstructions,
     skills: join('.agents', 'skills'),

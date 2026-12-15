@@ -84,7 +84,13 @@ export async function skillsInstallCommand(positionalArgs = [], flags = {}) {
     })
 
     // Write wrappers to each agent
-    const wrapperPaths = writeWrappers(targetDir, skillName, wrapperContent, roots)
+    const wrapperPaths = writeWrappers(
+      targetDir,
+      skillName,
+      wrapperContent,
+      roots,
+      activeTools.tools[skillName]?.wrappers
+    )
 
     // Extract triggers from frontmatter if present
     const triggers = frontmatter.triggers || null

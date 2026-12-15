@@ -1,4 +1,4 @@
-import { checkSharedSkills } from '../utils/agents.js'
+import { checkSharedSkills } from '../utils/skill-links.js'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import {

@@ -126,7 +126,12 @@ provider's internal connectivity.
 ### Use Google Antigravity CLI (AGY)
 
 Run `agy` in an initialized project to use the shared `AGENTS.md` and the
-commands in `.agents/skills/`. Use `specdev skills install --skills=<name> --agents=agy`
+commands in `.agents/skills/`. When Codex and AGY share a skill, SpecDev creates
+a relative link from the AGY `SKILL.md` to the Codex file. Both CLIs see one
+command. Keep both directories together and use a filesystem that supports
+symbolic links. Run `specdev update` to migrate existing managed copies.
+
+Use `specdev skills install --skills=<name> --agents=agy`
 to target AGY explicitly.
 
 For delegated work, choose a model from `agy models`. For example, set the
