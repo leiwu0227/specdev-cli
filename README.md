@@ -150,6 +150,11 @@ when switching to AGY. Omit effort to use the model's setting. AGY uses a fresh
 session for each invocation. Reviewers use native file reads with edits and
 shell commands disabled.
 
+AGY workers and reviewers stream short activity updates such as session start
+and tool completion. Raw events stay out of public progress, even with
+`SPECDEV_AGENT_STREAM=1`. Quiet periods can occur between events. Only the
+validated final result can advance work. The configured timeout still applies.
+
 ### Reviewer continuation
 
 The first standalone Assignment implementation review is always fresh. When a

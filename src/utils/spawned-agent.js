@@ -415,10 +415,11 @@ async function executeInvocation({
 
   let decoded
   try {
+    if (processResult.streamError) throw new Error(processResult.streamError)
     decoded =
       invocation.resultMode === 'file' && (await fse.pathExists(providerResultPath))
         ? { resultText: await fse.readFile(providerResultPath, 'utf-8'), providerSessionId: null }
-        : decodeProviderOutput(invocation, processResult.stdout)
+        : decodeProviderOutput(invocation, processResult.streamResult ?? processResult.stdout)
   } catch (error) {
     await updateAttemptRecord(specdevPath, attempt.id, {
       status: 'failed',
@@ -453,6 +454,7 @@ function spawnInvocation({
   command,
   args,
   promptPrefix,
+  createStream,
   cwd,
   prompt,
   timeoutMs,
@@ -478,7 +480,7 @@ function spawnInvocation({
     let lastAnnouncementMilestone = null
     let announcementBuffer = ''
     let progressEmission = null
-    const streamProviderOutput = process.env.SPECDEV_AGENT_STREAM === '1'
+    const streamProviderOutput = !createStream && process.env.SPECDEV_AGENT_STREAM === '1'
     const child = spawn(command, promptPrefix ? [...args, promptPrefix + prompt] : args, {
       cwd,
       env: process.env,
@@ -554,16 +556,27 @@ function spawnInvocation({
         lastAnnouncementMilestone = next
       }
     }
+    const stream = createStream?.(MAX_CAPTURE_BYTES, (summary) => {
+      const changed = summary !== lastAnnouncementMilestone?.summary
+      lastAnnouncementMilestone = {
+        version: 1,
+        phase: role,
+        summary,
+        updated_at: new Date(lastLogActivityAt).toISOString(),
+      }
+      if (changed && !settled) void emitProgress()
+    })
     child.stdout.on('data', (chunk) => {
       lastLogActivityAt = Date.now()
-      captureAnnouncement(chunk)
       stdoutLog.write(chunk)
+      if (stream) return stream.write(chunk)
+      captureAnnouncement(chunk)
       if (streamProviderOutput) process.stderr.write(chunk)
       stdout = appendCapped(stdout, chunk)
     })
     child.stderr.on('data', (chunk) => {
       lastLogActivityAt = Date.now()
-      captureAnnouncement(chunk)
+      if (!stream) captureAnnouncement(chunk)
       stderrLog.write(chunk)
       if (streamProviderOutput) process.stderr.write(chunk)
       stderr = appendCapped(stderr, chunk)
@@ -584,10 +597,12 @@ function spawnInvocation({
       clearInterval(progressTimer)
       if (killTimer) clearTimeout(killTimer)
       await closeStreams(stdoutLog, stderrLog)
+      const output = stream ? stream.finish() : { stdout: stdout.toString('utf-8') }
+      if (stream) await progressEmission
       resolvePromise({
         exitCode: timedOut ? null : exitCode,
         timedOut,
-        stdout: stdout.toString('utf-8'),
+        ...output,
         stderr: stderr.toString('utf-8'),
       })
     })
@@ -595,6 +610,12 @@ function spawnInvocation({
 }
 
 function usagePatch(processResult) {
+  if (processResult.streamResult || processResult.streamError) {
+    const tokens = processResult.reportedTokens
+    return Number.isSafeInteger(tokens) && tokens >= 0
+      ? { usage: { provider_reported_tokens: tokens } }
+      : {}
+  }
   const text = `${processResult.stdout || ''}\n${processResult.stderr || ''}`
   const matches = [
     ...text.matchAll(/tokens\s+used\s*:?\s*([\d,]+)/gi),

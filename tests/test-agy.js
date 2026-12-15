@@ -17,6 +17,7 @@ import { join, delimiter } from 'node:path'
 import { createMockToolSkill } from './helpers.js'
 import { resolveAgentProfile } from '../src/utils/agent-profiles.js'
 import { detectCodingAgents } from '../src/utils/agents.js'
+import { buildProviderInvocation } from '../src/utils/provider-adapters.js'
 import { runSpawnedAgent } from '../src/utils/spawned-agent.js'
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'specdev-agy-')))
@@ -106,6 +107,38 @@ try {
   )
   const worker = await resolveAgentProfile(specdevPath, 'worker', profile)
   assert.equal(worker.effort, null)
+  const invocation = buildProviderInvocation({ profile: worker, role: 'worker', cwd: root })
+  const events = []
+  const stream = invocation.createStream(512, (label) => events.push(label))
+  const line = (obj) => Buffer.from(JSON.stringify(obj) + '\r\n')
+  const toolEvent = (state) =>
+    line({ event: 'step_update', step_update: { step_type: 'tool', state, output: 'private' } })
+  const final = line({ event: 'result', result: { status: 'SUCCESS', response: 'café' } })
+  // Exercise chunk boundaries, CRLF and a final record without a newline.
+  const input = Buffer.concat([
+    line({ event: 'init' }),
+    toolEvent('ACTIVE'),
+    toolEvent('DONE'),
+    final.subarray(0, -2),
+  ])
+  for (const byte of input) stream.write(Buffer.from([byte]))
+  assert.deepEqual(events, ['Session started', 'Tool started', 'Tool completed'])
+  assert.equal(stream.finish().streamResult.response, 'café')
+  for (const invalid of [
+    Buffer.alloc(0),
+    toolEvent('DONE'),
+    Buffer.from('{'),
+    Buffer.concat([Buffer.from('bad\n'), final]),
+    Buffer.concat([final, final]),
+    Buffer.concat([final, toolEvent('DONE')]),
+    Buffer.concat([line({ event: 'error' }), final]),
+    Buffer.concat([line({ event: 'init', data: 'x'.repeat(513) }), final]),
+    Buffer.from([0xff, 10]),
+  ]) {
+    const parser = invocation.createStream(512, () => {})
+    parser.write(invalid)
+    assert(parser.finish().streamError)
+  }
   mkdirSync(bin)
   process.env.PATH = bin + delimiter + oldPath
   writeFileSync(
@@ -117,6 +150,11 @@ const args=process.argv.slice(2)
 const option=key=>args[args.indexOf(key)+1]
 assert.equal(option('--model'),'gemini-4-neon-xhigh')
 assert(args.includes('--sandbox'))
+assert.equal(option('--output-format'),'stream-json')
+const send = event=>console.log(JSON.stringify(event))
+send({event:'init',prompt:'PRIVATE_INPUT'})
+console.error('Specdev: PRIVATE_STDERR')
+send({event:'step_update',step_update:{step_type:'tool',state:'DONE',output:'PRIVATE_TOOL'}})
 assert(!args.includes('--continue')&&!args.includes('--resume')&&!args.includes('--dangerously-skip-permissions'))
 const {permissions}=JSON.parse(option('--settings'))
 const prompt=args.find(a=>a.startsWith('--print='))
@@ -135,7 +173,12 @@ if(args.includes('accept-edits')){
   assert.equal(fs.readFileSync('sample.txt','utf8'),'done')
   response='---\\nverdict: approved\\nmaterial_divergence: false\\n---\\n\\n## Findings\\n\\nNo blocking findings.'
 }
-console.log(JSON.stringify({status:'SUCCESS',response,denied_actions}))
+if(prompt.includes('BROKEN'))console.log('bad record')
+if(prompt.includes('LARGE')) {
+  const data='PRIVATE_TOOL'.repeat(6000)
+  for(let n=0;n<32;n++)send({event:'step_update',step_update:{step_type:'agent_response',state:'ACTIVE',data}})
+}
+if(!prompt.includes('MISSING'))send({event:'result',result:{status:'SUCCESS',response,denied_actions,usage:{total_tokens:42}}})
 `,
     { mode: 0o755 }
   )
@@ -149,10 +192,28 @@ console.log(JSON.stringify({status:'SUCCESS',response,denied_actions}))
       resultPath: join(specdevPath, 'cache', 'worker.md'),
       allowFormatCorrection: false,
     })
-  const success = await invoke('edit sample.txt')
+  const priorStream = process.env.SPECDEV_AGENT_STREAM
+  const originalWrite = process.stderr.write
+  let output = ''
+  let success
+  try {
+    process.env.SPECDEV_AGENT_STREAM = '1'
+    process.stderr.write = (chunk) => {
+      output += chunk
+      return true
+    }
+    success = await invoke('LARGE edit sample.txt')
+  } finally {
+    process.stderr.write = originalWrite
+    if (priorStream === undefined) delete process.env.SPECDEV_AGENT_STREAM
+    else process.env.SPECDEV_AGENT_STREAM = priorStream
+  }
+  assert.doesNotMatch(output, /PRIVATE_|"step_update"/)
+  assert.match(output, /Session started|Tool completed|Generating response/)
+  assert.equal(success.attempt.usage.provider_reported_tokens, 42)
   assert.equal(success.status, 'completed', success.error)
   assert.equal(read(join(root, 'sample.txt')), 'done')
-  for (const prompt of ['DENIED', 'EMPTY', 'INVALID'])
+  for (const prompt of ['DENIED', 'EMPTY', 'INVALID', 'BROKEN', 'MISSING'])
     assert.equal((await invoke(prompt)).status, 'failed')
   writeFileSync(
     join(specdevPath, 'agents.yaml'),
