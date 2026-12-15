@@ -52,6 +52,16 @@ the resolved profile into native CLI options and converts native output into
 the common result format. The [agent runtime](./agent_runtime.md) owns process
 control, repository checks, and result validation.
 
+AGY uses structured streaming output for workers and reviewers. The adapter
+maps intermediate events to brief activity updates, such as session start or
+tool completion. Public progress excludes raw event content, prompts, tool
+arguments and tool output.
+
+A quiet interval alone does not prove that an agent has stalled. Progress
+events do not extend the timeout or change permissions. Only a complete final
+result that passes SpecDev validation can authorize a workflow transition.
+If the stream ends without a valid final result, the workflow cannot advance.
+
 Reject an unsupported role, effort level, or access policy before launch.
 Identify the provider and the unmet requirement. Never silently substitute a
 provider or relax permissions. In particular, AGY must enforce read-only
