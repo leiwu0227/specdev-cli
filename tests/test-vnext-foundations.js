@@ -1494,7 +1494,8 @@ const sessionId = requestedSessionId === 'session_force_failure' ? 'different_se
 const verdict = resumed ? 'approved' : 'needs_changes'
 const findings = resumed ? 'The repaired candidate closes the finding.' : 'Repair the bounded candidate.'
 const result = ['---', 'verdict: ' + verdict, 'material_divergence: false', 'scope_divergence: none', 'procedure_divergence: none', 'evidence_integrity: complete', 'user_reapproval_required: false', '---', '', '## Findings', '', findings, ''].join('\\n')
-process.stdout.write(JSON.stringify({ session_id: sessionId, result }))
+process.stdout.write(JSON.stringify({ session_id: sessionId, result, total_tokens: resumed ? 1e18 : 42 }))
+console.error('tokens used: 10,000 tokens used: 1,234')
 `
   )
   chmodSync(join(fakeProviderBin, 'claude'), 0o755)
@@ -1517,6 +1518,7 @@ process.stdout.write(JSON.stringify({ session_id: sessionId, result }))
       continuity: { mode: 'fresh' },
     })
     assert.equal(freshSessionReview.status, 'completed')
+    assert.equal(freshSessionReview.attempt.usage.provider_reported_tokens, 42)
     assert.equal(freshSessionReview.providerSessionId, sessionId)
     assert.equal(freshSessionReview.result.frontmatter.verdict, 'needs_changes')
 
@@ -1580,6 +1582,7 @@ process.stdout.write(JSON.stringify({ session_id: sessionId, result }))
       allowFormatCorrection: false,
     })
     assert.equal(continuedSessionReview.status, 'completed')
+    assert.equal(continuedSessionReview.attempt.usage.provider_reported_tokens, 1234)
     assert.equal(continuedSessionReview.result.frontmatter.verdict, 'approved')
     assert.notEqual(continuedSessionReview.attempt.id, freshSessionReview.attempt.id)
     assert.deepEqual(continuedSessionReview.attempt.continuity, {

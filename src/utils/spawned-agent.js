@@ -480,7 +480,7 @@ function spawnInvocation({
     let lastAnnouncementMilestone = null
     let announcementBuffer = ''
     let progressEmission = null
-    const streamProviderOutput = !createStream && process.env.SPECDEV_AGENT_STREAM === '1'
+    const streamProviderOutput = process.env.SPECDEV_AGENT_STREAM === '1'
     const child = spawn(command, promptPrefix ? [...args, promptPrefix + prompt] : args, {
       cwd,
       env: process.env,
@@ -576,36 +576,32 @@ function spawnInvocation({
     })
     child.stderr.on('data', (chunk) => {
       lastLogActivityAt = Date.now()
-      if (!stream) captureAnnouncement(chunk)
       stderrLog.write(chunk)
+      if (stream) return
+      captureAnnouncement(chunk)
       if (streamProviderOutput) process.stderr.write(chunk)
       stderr = appendCapped(stderr, chunk)
     })
-    child.on('error', async (error) => {
+    const finish = async (error, exitCode) => {
       if (settled) return
       settled = true
       clearTimeout(timeoutTimer)
       clearInterval(progressTimer)
       if (killTimer) clearTimeout(killTimer)
       await closeStreams(stdoutLog, stderrLog)
-      reject(error)
-    })
-    child.on('close', async (exitCode) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timeoutTimer)
-      clearInterval(progressTimer)
-      if (killTimer) clearTimeout(killTimer)
-      await closeStreams(stdoutLog, stderrLog)
-      const output = stream ? stream.finish() : { stdout: stdout.toString('utf-8') }
+      if (error) return reject(error)
+      const output = stream
+        ? stream.finish()
+        : { stdout: stdout.toString('utf-8'), stderr: stderr.toString('utf-8') }
       if (stream) await progressEmission
       resolvePromise({
         exitCode: timedOut ? null : exitCode,
         timedOut,
         ...output,
-        stderr: stderr.toString('utf-8'),
       })
-    })
+    }
+    child.on('error', finish)
+    child.on('close', (exitCode) => finish(null, exitCode))
   })
 }
 
@@ -617,15 +613,20 @@ function usagePatch(processResult) {
       : {}
   }
   const text = `${processResult.stdout || ''}\n${processResult.stderr || ''}`
-  const matches = [
-    ...text.matchAll(/tokens\s+used\s*:?\s*([\d,]+)/gi),
-    ...text.matchAll(/"total_tokens"\s*:\s*([\d,]+)/gi),
-  ]
-  const tokens = matches
-    .map((match) => Number(match[1].replaceAll(',', '')))
-    .filter((value) => Number.isSafeInteger(value) && value >= 0)
-    .at(-1)
+  // Structured counts take precedence, even when text counts appear later.
+  const tokens =
+    lastTokenCount(text, /"total_tokens"\s*:\s*([\d,]+)/gi) ??
+    lastTokenCount(text, /tokens\s+used\s*:?\s*([\d,]+)/gi)
   return tokens === undefined ? {} : { usage: { provider_reported_tokens: tokens } }
+}
+
+function lastTokenCount(text, pattern) {
+  let last
+  for (const match of text.matchAll(pattern)) {
+    const count = Number(match[1].replaceAll(',', ''))
+    if (Number.isSafeInteger(count) && count >= 0) last = count
+  }
+  return last
 }
 
 function appendResultContract(prompt, kind, guides) {

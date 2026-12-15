@@ -25,7 +25,6 @@ export function build({ profile, role, cwd, accessPolicy }) {
   return {
     command: 'agy',
     args,
-    resultMode: 'stream',
     createStream,
     accessPolicy,
     promptPrefix: '--print=',
@@ -75,13 +74,13 @@ function createStream(maxBytes, report) {
       error = 'Invalid AGY stream event'
     } else if (event.event === 'error' || event.error || hasDenials(event)) {
       error = 'AGY reported a stream error or denied action'
-    } else if (event.event === 'result') {
-      if (!event.result || typeof event.result !== 'object' || Array.isArray(event.result))
-        error = 'Invalid AGY final result'
-      else result = event.result
-    } else {
+    } else if (event.event !== 'result') {
       const summary = activity(event)
       if (summary) report(summary)
+    } else if (!event.result || typeof event.result !== 'object' || Array.isArray(event.result)) {
+      error = 'Invalid AGY final result'
+    } else {
+      result = event.result
     }
   }
   return {
